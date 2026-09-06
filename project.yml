@@ -1,0 +1,99 @@
+name: QLZipList
+options:
+  bundleIdPrefix: kr.typostudio
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    ALWAYS_SEARCH_USER_PATHS: NO
+
+targets:
+  QLZipList:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: Icon
+        buildPhase: none
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconFile: AppIcon
+        LSApplicationCategoryType: public.app-category.utilities
+    # Like info:, XcodeGen *generates* the file at entitlements.path — the keys
+    # must be declared here or they are silently replaced with an empty dict.
+    entitlements:
+      path: App/QLZipList.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: kr.typostudio.QLZipList
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        COMBINE_HIDPI_IMAGES: YES
+    dependencies:
+      - target: QLZipListPreview
+        embed: true
+
+  QLZipListPreview:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Preview
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: CArchive
+        buildPhase: none
+    # XcodeGen *generates* the file at info.path, so the extension declaration
+    # has to live here — a hand-written Preview/Info.plist would be overwritten.
+    info:
+      path: Preview/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDisplayName: QLZipList Preview
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.quicklook.preview
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PreviewViewController
+          NSExtensionAttributes:
+            QLSupportsSearchableItems: false
+            QLSupportedContentTypes:
+              - public.zip-archive
+              - public.tar-archive
+              - org.gnu.gnu-zip-archive
+              - org.gnu.gnu-zip-tar-archive
+              - public.bzip2-archive
+              - public.tar-bzip2-archive
+              - org.tukaani.xz-archive
+              - org.tukaani.tar-xz-archive
+              - com.facebook.zstandard-archive
+              - public.lz4-archive
+              - org.7-zip.7-zip-archive
+              - com.rarlab.rar-archive
+              - com.microsoft.cab
+              - public.cpio-archive
+              - com.apple.xar-archive
+    # Like info:, XcodeGen *generates* the file at entitlements.path — the keys
+    # must be declared here or they are silently replaced with an empty dict.
+    entitlements:
+      path: Preview/QLZipListPreview.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: kr.typostudio.QLZipList.Preview
+        SWIFT_OBJC_BRIDGING_HEADER: CArchive/archive_shim.h
+        OTHER_LDFLAGS: -larchive
