@@ -7,3 +7,4 @@ App/QLZipList.entitlements
 Preview/Info.plist
 Preview/QLZipListPreview.entitlements
 build/
+.omc/

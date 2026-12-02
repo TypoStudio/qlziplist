@@ -72,7 +72,10 @@ targets:
             QLSupportedContentTypes:
               - public.zip-archive
               - public.tar-archive
-              - org.gnu.gnu-zip-archive
+              # org.gnu.gnu-zip-archive (.gz, and .tar.gz — macOS gives both
+              # the same type) is left to QLBigFile, which shows the text
+              # inside a .gz and this same tree for a tar. When two extensions
+              # list one type, the one registered last wins, so only one may.
               - org.gnu.gnu-zip-tar-archive
               - public.bzip2-archive
               - public.tar-bzip2-archive
