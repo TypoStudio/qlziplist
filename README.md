@@ -26,7 +26,7 @@ A macOS Quick Look extension that **shows what is inside an archive as a file tr
 ## Features
 
 - 🗂 **Real tree, not a flat list** — nested folders are rebuilt from the entry paths, so `tar` and `7z` archives that omit directory entries still show a proper hierarchy.
-- 📦 **15 formats, zero dependencies** — zip, tar, gz, bz2, xz, zstd, lz4, 7z, rar, cab, cpio, xar and more, all from the `libarchive` that already ships with macOS.
+- 📦 **14 formats, zero dependencies** — zip, tar, tgz, bz2, xz, zstd, lz4, 7z, rar, cab, cpio, xar and more, all from the `libarchive` that already ships with macOS.
 - 📅 **Sizes and dates** — every row shows its uncompressed size and modification time; folders show how many files they contain and their total size.
 - 🇰🇷 **Handles CP949 file names** — zips made on Korean Windows store names with no UTF-8 flag, and they still read correctly instead of turning into mojibake.
 - 🔒 **Encrypted entries are listed** — password-protected zip and rar entries appear with a lock icon; their names are readable even though the contents are not.
@@ -76,7 +76,9 @@ rm -rf /Applications/QLZipList.app
 |------|---------|
 | Archives | `zip` · `tar` · `7z` · `rar` (v4 and v5) · `cab` · `cpio` · `xar` · `jar` |
 | Compressed tarballs | `tgz` · `tbz` · `txz` · `tar.zst` · `tar.lz4` |
-| Bare compressed files | `gz` · `bz2` · `xz` · `zst` · `lz4` — shown as the single file they contain |
+| Bare compressed files | `bz2` · `xz` · `zst` · `lz4` — shown as the single file they contain |
+
+`.gz` and `.tar.gz` are left to [QLBigFile](https://github.com/TypoStudio/qlbigfile), which shows the text inside a `.gz` and the same tree for a `.tar.gz`. macOS gives both extensions the same type, and when two Quick Look extensions claim one type only one is ever used. `.tgz` is still handled here.
 
 Two limits worth knowing:
 
@@ -88,7 +90,7 @@ Two limits worth knowing:
 The whole thing rests on one convenient fact: **macOS already ships libarchive** at `/usr/lib/libarchive.2.dylib` (3.7.4), and that build has readers for 7z, rar and rar5 compiled in. So rar and 7z support costs nothing — there is no bundled binary, no Homebrew dependency, no `.framework`.
 
 - **Linking** — the macOS SDK ships `libarchive.tbd` but no headers, so [`CArchive/archive_shim.h`](CArchive/archive_shim.h) declares by hand just the read-only subset used here. `archive` and `archive_entry` are opaque in libarchive's public API, so no struct layout is reproduced — only function signatures — and the target links with `-larchive`.
-- **Reading** — [`ArchiveReader`](Preview/ArchiveReader.swift) walks headers with `archive_read_next_header` and skips the data, so nothing is decompressed just to list it. The `raw` reader is enabled last and gated on a compression filter actually being detected, which is what makes a bare `notes.txt.gz` work without a corrupt file being mistaken for a one-entry archive.
+- **Reading** — [`ArchiveReader`](Preview/ArchiveReader.swift) walks headers with `archive_read_next_header` and skips the data, so nothing is decompressed just to list it. The `raw` reader is enabled last and gated on a compression filter actually being detected, which is what makes a bare `notes.txt.bz2` work without a corrupt file being mistaken for a one-entry archive.
 - **Names** — `archive_entry_pathname_utf8` returns NULL for a CP949 zip written on Korean Windows, so the raw bytes are decoded as UTF-8, then CP949, before any lossy fallback.
 - **Tree** — [`ArchiveTree`](Preview/ArchiveTree.swift) folds the flat entry list into nodes, creating intermediate directories on demand and summing sizes and file counts bottom-up.
 - **View** — [`ArchiveTreeView`](Preview/ArchiveTreeView.swift) is a SwiftUI outline hosted in a `QLPreviewingController`. Trees of 300 nodes or fewer open fully expanded; larger ones open collapsed so a huge archive still renders instantly.
@@ -154,7 +156,7 @@ If you like this app, you can support it with a cup of coffee ☕
 ## 기능
 
 - 🗂 **평면 목록이 아닌 진짜 트리** — 경로에서 폴더 구조를 복원하기 때문에, 디렉터리 항목을 넣지 않는 `tar`·`7z` 도 계층이 제대로 보입니다.
-- 📦 **15종 포맷, 의존성 0** — zip·tar·gz·bz2·xz·zstd·lz4·7z·rar·cab·cpio·xar 등을 macOS에 이미 들어 있는 `libarchive` 만으로 처리합니다.
+- 📦 **14종 포맷, 의존성 0** — zip·tar·tgz·bz2·xz·zstd·lz4·7z·rar·cab·cpio·xar 등을 macOS에 이미 들어 있는 `libarchive` 만으로 처리합니다.
 - 📅 **크기와 날짜** — 각 행에 압축 해제 크기와 수정 시각을 표시하고, 폴더에는 포함된 파일 수와 합계 크기를 보여줍니다.
 - 🇰🇷 **CP949 파일명 처리** — 한국어 Windows에서 만든 zip은 UTF-8 플래그 없이 이름을 저장하는데, 깨지지 않고 제대로 읽힙니다.
 - 🔒 **암호화된 항목도 목록 표시** — 암호가 걸린 zip·rar 항목은 자물쇠 아이콘과 함께 나옵니다. 내용은 못 읽어도 이름은 보입니다.
@@ -204,7 +206,9 @@ rm -rf /Applications/QLZipList.app
 |------|------|
 | 아카이브 | `zip` · `tar` · `7z` · `rar` (v4·v5) · `cab` · `cpio` · `xar` · `jar` |
 | 압축된 tar | `tgz` · `tbz` · `txz` · `tar.zst` · `tar.lz4` |
-| 단일 압축 파일 | `gz` · `bz2` · `xz` · `zst` · `lz4` — 안에 든 파일 하나로 표시 |
+| 단일 압축 파일 | `bz2` · `xz` · `zst` · `lz4` — 안에 든 파일 하나로 표시 |
+
+`.gz` 와 `.tar.gz` 는 [QLBigFile](https://github.com/TypoStudio/qlbigfile) 이 맡습니다. `.gz` 는 안의 텍스트를, `.tar.gz` 는 같은 트리를 보여 줍니다. macOS가 두 확장자를 같은 타입으로 분류하고, 두 Quick Look 확장이 한 타입을 등록하면 하나만 쓰이기 때문입니다. `.tgz` 는 계속 여기서 처리합니다.
 
 알아둘 제한 두 가지:
 
@@ -216,7 +220,7 @@ rm -rf /Applications/QLZipList.app
 핵심은 하나입니다. **macOS에는 이미 libarchive가 들어 있고**(`/usr/lib/libarchive.2.dylib`, 3.7.4), 그 빌드에 7z·rar·rar5 리더가 포함되어 있습니다. 그래서 rar·7z 지원에 추가 비용이 전혀 없습니다 — 번들 바이너리도, Homebrew 의존성도, `.framework` 도 필요 없습니다.
 
 - **링크** — macOS SDK에는 `libarchive.tbd` 는 있지만 헤더가 없어서, [`CArchive/archive_shim.h`](CArchive/archive_shim.h) 에 필요한 읽기 전용 API만 직접 선언했습니다. `archive`·`archive_entry` 는 공개 API에서 불투명 타입이라 구조체 레이아웃을 옮길 필요 없이 함수 시그니처만 적고 `-larchive` 로 링크합니다.
-- **읽기** — [`ArchiveReader`](Preview/ArchiveReader.swift) 는 `archive_read_next_header` 로 헤더만 훑고 데이터는 건너뜁니다. 목록을 만들자고 압축을 푸는 일이 없습니다. `raw` 리더는 맨 마지막에 등록하되 압축 필터가 실제로 감지된 경우에만 신뢰하는데, 덕분에 `notes.txt.gz` 같은 단일 압축 파일은 동작하면서 손상된 파일이 "항목 1개짜리 아카이브"로 둔갑하지 않습니다.
+- **읽기** — [`ArchiveReader`](Preview/ArchiveReader.swift) 는 `archive_read_next_header` 로 헤더만 훑고 데이터는 건너뜁니다. 목록을 만들자고 압축을 푸는 일이 없습니다. `raw` 리더는 맨 마지막에 등록하되 압축 필터가 실제로 감지된 경우에만 신뢰하는데, 덕분에 `notes.txt.bz2` 같은 단일 압축 파일은 동작하면서 손상된 파일이 "항목 1개짜리 아카이브"로 둔갑하지 않습니다.
 - **파일명** — 한국어 Windows에서 만든 CP949 zip은 `archive_entry_pathname_utf8` 이 NULL 을 반환하므로, 원본 바이트를 UTF-8 → CP949 순으로 해석한 뒤에야 손실 변환으로 넘어갑니다.
 - **트리** — [`ArchiveTree`](Preview/ArchiveTree.swift) 가 평면 목록을 노드로 접으면서 중간 디렉터리를 필요할 때 만들고, 크기와 파일 수를 아래에서 위로 합산합니다.
 - **화면** — [`ArchiveTreeView`](Preview/ArchiveTreeView.swift) 는 `QLPreviewingController` 안에 올린 SwiftUI 아웃라인입니다. 노드 300개 이하면 전부 펼친 채로, 그보다 크면 접은 채로 열어 큰 압축 파일도 즉시 그려집니다.
